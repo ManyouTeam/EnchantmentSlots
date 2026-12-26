@@ -112,3 +112,7 @@ settings:
 `cancel-add-slot-if-reached-max-slot` controls extra-slot items when their full value would exceed an item's maximum. With `true`, the use is cancelled. With `false`, the item is consumed and only the remaining available slots are added.
 
 `cache-enchant-name` is present in the default configuration but is not read by the current implementation, so it has no effect.
+
+## Quality-based slot counts
+
+Use [quality-specific slot rules](../enchantment-slot/item-slot-settings.md#quality-slots) in an item slot settings file to give different item qualities their own initial slots, expansion limits, and conditions.

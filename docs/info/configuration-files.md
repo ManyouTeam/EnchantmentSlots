@@ -86,7 +86,8 @@ settings:
     # This option support packetevents only.
     # Enable this maybe improve plugin performance.
     only-in-player-inventory: true
-    # Whether only-in-player-inventory option only checks chest UI.
+    # With only-in-player-inventory enabled, also allow containers with a world location.
+    # Set to false to restrict changes to player inventory slots.
     check-chests-only: true
     # Which item will not display lore.
     black-item:

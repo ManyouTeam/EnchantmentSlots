@@ -6,6 +6,7 @@ import cn.superiormc.enchantmentslots.managers.HookManager;
 import cn.superiormc.enchantmentslots.managers.LicenseManager;
 import cn.superiormc.enchantmentslots.utils.CommonUtil;
 import org.bukkit.GameMode;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemFlag;
@@ -22,7 +23,10 @@ public class AddLore {
     public static String lorePrefix;
 
     public static ItemStack autoAddLore(ItemStack item, Player player, boolean inPlayerInventory) {
-        if (ConfigManager.configManager.isAutoAddLore(item, player, inPlayerInventory)) {
+        if (!ConfigManager.configManager.canModifyInventory(player, inPlayerInventory)) {
+            return item;
+        }
+        if (ConfigManager.configManager.isAutoAddLore(item)) {
             SlotUtil.setSlot(item, player, false);
         }
         return addLore(item, player);
@@ -105,6 +109,7 @@ public class AddLore {
             }
             line = lorePrefix + line;
             itemLore.add(index, CommonUtil.modifyString(player, line,
+                    "slot_count_icon", slotCountIcon(EnchantsUtil.getUsedSlot(enchantments.keySet()), slot),
                     "slot_amount", String.valueOf(slot),
                     "enchant_amount", String.valueOf(enchantments.size()),
                     "used_slot_amount", String.valueOf(EnchantsUtil.getUsedSlot(enchantments.keySet()))));
@@ -172,6 +177,7 @@ public class AddLore {
                     continue;
                 }
                 newLore.add(CommonUtil.modifyString(player, str,
+                        "slot_count_icon", slotCountIcon(EnchantsUtil.getUsedSlot(enchantments.keySet()), slot),
                         "slot_amount", String.valueOf(slot),
                         "enchant_amount", String.valueOf(enchantments.size()),
                         "used_slot_amount", String.valueOf(EnchantsUtil.getUsedSlot(enchantments.keySet()))));
@@ -181,14 +187,31 @@ public class AddLore {
         return meta;
     }
 
+    private static String slotCountIcon(int used, int total) {
+        String count = used + "/" + total;
+        ConfigurationSection icons = ConfigManager.configManager.config.getConfigurationSection("slot-count-icons");
+        if (icons == null) {
+            return count;
+        }
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < count.length(); i++) {
+            String digit = String.valueOf(count.charAt(i));
+            result.append(icons.getString(digit, digit));
+        }
+        return result.toString();
+    }
+
     private static List<String> getEnchantLore(ItemStack item, Enchantment enchantment, int level, Player player, boolean addPrefix, boolean hasSlot) {
         List<String> result = new ArrayList<>();
         List<String> description = getEnchantDescription(item, enchantment, player);
         String firstDescription = description.isEmpty() ? "" : description.get(0);
         String prefix = addPrefix ? lorePrefix : "";
         String valuePath = hasSlot ? "settings.add-lore.placeholder.enchants.format" : "settings.add-lore.placeholder.enchants.no-slot-format";
+        String icon = ConfigManager.configManager.config.getString("enchant-icons." + enchantment.getKey(),
+                ConfigManager.configManager.config.getString("enchant-icons.default", ""));
         String value = ConfigManager.configManager.getString(player, valuePath,
                 "&6  {enchant_name}",
+                "enchant_icon", icon,
                 "enchant_name", HookManager.hookManager.getEnchantName(item, enchantment, player, true),
                 "enchant_raw_name", HookManager.hookManager.getEnchantName(item, enchantment, player, false),
                 "enchant_level", EnchantsUtil.getEnchantmentLevelPlaceholder(enchantment, level, player),
@@ -205,6 +228,7 @@ public class AddLore {
                 for (String line : description) {
                     result.add(prefix + CommonUtil.modifyString(player, descriptionFormat,
                             "enchant_description", line,
+                            "enchant_icon", icon,
                             "enchant_name", HookManager.hookManager.getEnchantName(item, enchantment, player, true),
                             "enchant_raw_name", HookManager.hookManager.getEnchantName(item, enchantment, player, false),
                             "enchant_level", EnchantsUtil.getEnchantmentLevelPlaceholder(enchantment, level, player),

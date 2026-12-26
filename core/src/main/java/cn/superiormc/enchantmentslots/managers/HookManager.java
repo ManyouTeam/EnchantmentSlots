@@ -161,6 +161,16 @@ public class HookManager {
     }
 
     // Without color code.
+    public String getItemQuality(ItemStack item) {
+        for (AbstractEnchantHook hook : enchantHooks.values()) {
+            String quality = hook.getItemQuality(item);
+            if (quality != null && !quality.isBlank()) {
+                return quality;
+            }
+        }
+        return null;
+    }
+
     public String getEnchantName(ItemStack item, Enchantment enchantment, Player player, boolean showTierColor) {
         try {
             if (!enchantmentNameCache.containsKey(player.getLocale())) {

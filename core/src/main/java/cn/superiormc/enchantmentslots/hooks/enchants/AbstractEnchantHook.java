@@ -22,6 +22,10 @@ public abstract class AbstractEnchantHook {
         return getRawEnchantName(enchantment);
     }
 
+    public String getItemQuality(ItemStack item) {
+        return null;
+    }
+
     public abstract String getRawEnchantName(Enchantment enchantment);
 
     public List<String> getEnchantDescription(ItemStack item, Enchantment enchantment, Player player) {

@@ -75,7 +75,8 @@ settings:
     # This option support packetevents only.
     # Enable this maybe improve plugin performance.
     only-in-player-inventory: true
-    # Whether only-in-player-inventory option only checks chest UI.
+    # With only-in-player-inventory enabled, also allow containers with a world location.
+    # Set to false to restrict changes to player inventory slots.
     check-chests-only: true
     # Which item will not display lore.
     black-item: []
@@ -118,7 +119,7 @@ settings:
     placeholder:
       auto-parse: true
       enchants:
-        # Other placeholders: {enchant_level_roman}, {enchant_raw_name}, {enchant_used_slot}, {enchant_description}
+        # Other placeholders: {enchant_icon}, {enchant_level_roman}, {enchant_raw_name}, {enchant_used_slot}, {enchant_description}
         format: '&6  {enchant_name}{enchant_level}{enchant_used_slot}'
         no-slot-format: '&6{enchant_name}{enchant_level}{enchant_used_slot}'
         sort: true
@@ -204,6 +205,11 @@ enchant-name:
   density: '{lang}'
   lunge: '{lang}'
   swift_sneak: '{lang}'
+
+# {enchant_icon} uses the full namespaced key, falling back to default.
+enchant-icons:
+  default: ''
+  # 'minecraft:sharpness': '⚔'
 
 # Enchant Used Slot
 enchant-used-slot:

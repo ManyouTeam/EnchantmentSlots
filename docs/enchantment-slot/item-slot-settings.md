@@ -169,11 +169,7 @@ Which item will use this item slot settings, should use [Match Item Format](../f
 
 The `default-slots` section determines the default slot quantity for all items.&#x20;
 
-Among them, `default` represents the default quantity, while the other options are the **condition ID**s in the `slot-conditions` section. Players who meet the corresponding conditions will use the value after the corresponding condition ID. We will ultimately take the highest value.
-
-{% hint style="info" %}
-For now, if you want to **set different defult slots for different items**, you have to create new item slot settings config and then use another match item rule configs to match different items and then set different default slot values.
-{% endhint %}
+Use `default` when no condition group applies. The other keys are condition IDs from `slots-conditions`. When several groups apply, the highest result wins.
 
 ## Max Slots
 
@@ -193,4 +189,38 @@ default-slots:
   vip: 3~4
 ```
 
-To use this feature, you have to <mark style="color:red;">**DISABLE**</mark> `auto-add-lore` option in the slot settings file, after disable, item without slot data will no longer auto display it's enchantment slot lore.
+Set `auto-add-lore: false` to roll within the range. With `auto-add-lore: true`, the plugin uses the upper end of the range instead.
+
+## Quality Slots
+
+Add `quality-slots` to an item slot settings file to override its ordinary rules for a particular quality. Each quality uses the same `default-slots`, `max-slots`, and `slots-conditions` format as the rest of the file.
+
+```yaml
+auto-add-lore: false
+
+default-slots:
+  default: 3
+
+max-slots:
+  default: 10
+
+quality-slots:
+  epic:
+    materials:
+      - diamond_pickaxe
+    default-slots:
+      default: 4
+      vip: "4~5"
+    max-slots:
+      default: 5
+      vip: 7
+    slots-conditions:
+      vip:
+        1:
+          type: permission
+          permission: 'group.vip'
+```
+
+An epic item starts with 4 slots and can be expanded to 5. For a player with `group.vip`, it starts with 4 or 5 slots and can be expanded to 7. An initial slot count already stored on the item is not rerolled when it is viewed.
+
+A registered enchantment hook can supply the quality. If no hook supplies one, the plugin looks for the item in the `materials` lists. If no quality rule applies, the plugin uses the ordinary rule for that slot value.

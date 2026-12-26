@@ -223,6 +223,11 @@ public class CommonUtil {
     }
 
     public static int[] parseAddSlotRange(String input) {
+        int[] range = parseSlotRange(input);
+        return range == null ? new int[]{1, 1} : range;
+    }
+
+    public static int[] parseSlotRange(String input) {
         String[] values = input.split("~", -1);
         try {
             if (values.length == 1) {
@@ -234,8 +239,9 @@ public class CommonUtil {
                 int second = Integer.parseInt(values[1].trim());
                 return new int[]{Math.min(first, second), Math.max(first, second)};
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException exception) {
+            return null;
         }
-        return new int[]{1, 1};
+        return null;
     }
 }

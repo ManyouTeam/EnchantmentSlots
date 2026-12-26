@@ -1,5 +1,6 @@
 package cn.superiormc.enchantmentslots.protolcol.packetevents;
 
+import cn.superiormc.enchantmentslots.managers.ConfigManager;
 import cn.superiormc.enchantmentslots.methods.AddLore;
 import cn.superiormc.enchantmentslots.methods.SlotUtil;
 import com.github.retrooper.packetevents.event.PacketListener;
@@ -19,7 +20,7 @@ public class WindowMerchant implements PacketListener {
     public void onPacketSend(PacketSendEvent event) {
         if (event.getPacketType().equals(PacketType.Play.Server.MERCHANT_OFFERS)) {
             Player player = event.getPlayer();
-            if (player == null) {
+            if (player == null || !ConfigManager.configManager.canModifyInventory(player, false)) {
                 return;
             }
             WrapperPlayServerMerchantOffers merchantOffers = new WrapperPlayServerMerchantOffers(event);

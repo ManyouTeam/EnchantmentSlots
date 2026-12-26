@@ -7,19 +7,18 @@ import cn.superiormc.enchantmentslots.objects.ObjectDeenchantItem;
 import cn.superiormc.enchantmentslots.objects.ObjectRemoveSlotItem;
 import cn.superiormc.enchantmentslots.utils.TextUtil;
 import com.willfp.eco.core.display.DisplayPriority;
-import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.InventoryType;
-import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.io.File;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static cn.superiormc.enchantmentslots.objects.ObjectExtraSlotsItem.ENCHANTMENT_SLOTS_EXTRA;
 
@@ -96,7 +95,9 @@ public class ConfigManager {
 
     private void loadDeenchantItems(File folder) {
         File[] files = folder.listFiles();
-        if (files == null) return;
+        if (files == null) {
+            return;
+        }
         for (File file : files) {
             if (file.isDirectory()) {
                 loadDeenchantItems(file);
@@ -122,7 +123,9 @@ public class ConfigManager {
 
     private void loadRemoveSlotItems(File folder) {
         File[] files = folder.listFiles();
-        if (files == null) return;
+        if (files == null) {
+            return;
+        }
         for (File file : files) {
             if (file.isDirectory()) {
                 loadRemoveSlotItems(file);
@@ -192,7 +195,9 @@ public class ConfigManager {
     }
 
     public ObjectDeenchantItem getDeenchantItemValue(ItemStack item) {
-        if (!item.hasItemMeta()) return null;
+        if (!item.hasItemMeta()) {
+            return null;
+        }
         String id = item.getItemMeta().getPersistentDataContainer().get(ObjectDeenchantItem.ENCHANTMENT_SLOTS_DEENCHANT, PersistentDataType.STRING);
         return id == null ? null : deenchantItemMap.get(id);
     }
@@ -203,7 +208,9 @@ public class ConfigManager {
     }
 
     public ObjectRemoveSlotItem getRemoveSlotItemValue(ItemStack item) {
-        if (!item.hasItemMeta()) return null;
+        if (!item.hasItemMeta()) {
+            return null;
+        }
         String id = item.getItemMeta().getPersistentDataContainer().get(ObjectRemoveSlotItem.ENCHANTMENT_SLOTS_REMOVE, PersistentDataType.STRING);
         return id == null ? null : removeSlotItemMap.get(id);
     }
@@ -280,9 +287,10 @@ public class ConfigManager {
     }
 
     public boolean isAutoAddLore(ItemStack item, Player player, boolean playerInInventory) {
-        if (!modifyOnlyInPlayerInventory(player, playerInInventory)) {
-            return false;
-        }
+        return canModifyInventory(player, playerInInventory) && isAutoAddLore(item);
+    }
+
+    public boolean isAutoAddLore(ItemStack item) {
         for (ObjectItemSlot itemSlot : itemSlotMap.values()) {
             if (itemSlot.isAutoAddLore(item)) {
                 return true;
@@ -291,16 +299,13 @@ public class ConfigManager {
         return false;
     }
 
-    private boolean modifyOnlyInPlayerInventory(Player player, boolean playerInInventory) {
-        if (!config.getBoolean("settings.add-lore.only-in-player-inventory",
+    public boolean canModifyInventory(Player player, boolean playerInInventory) {
+        if (playerInInventory || !config.getBoolean("settings.add-lore.only-in-player-inventory",
                 config.getBoolean("settings.only-in-player-inventory", true))) {
             return true;
         }
-        InventoryView view = player.getOpenInventory();
-        if (view.getType().equals(InventoryType.CHEST)) {
-            return playerInInventory || view.getTitle().equals("Chest");
-        }
-        return playerInInventory || config.getBoolean("settings.add-lore.check-chests-only");
+        return config.getBoolean("settings.add-lore.check-chests-only") &&
+                player != null && player.getOpenInventory().getTopInventory().getLocation() != null;
     }
 
     public boolean isIgnore(ItemStack item) {

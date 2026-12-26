@@ -31,6 +31,7 @@ Use these values as complete lines in `display-value` and `display-value-with-no
 | -------------------- | ------------------------------------------------------------- |
 | `{enchants}`         | One or more formatted lore lines for the item's enchantments. |
 | `{empty_slots}`      | One formatted line for every unused enchantment slot.         |
+| `{slot_count_icon}` | Used/total with characters mapped through `slot-count-icons`; unmapped characters remain text. |
 | `{slot_amount}`      | Total slots on the item.                                      |
 | `{used_slot_amount}` | Slots consumed by the item's enchantments.                    |
 | `{enchant_amount}`   | Number of enchantments on the item.                           |
@@ -56,11 +57,13 @@ settings:
         format: '&7  — Empty slot —'
 ```
 
-`format` is used for an item with slot data, while `no-slot-format` is used by `display-value-with-no-slot`. The enchantment format supports `{enchant_name}`, `{enchant_raw_name}`, `{enchant_level}`, `{enchant_level_roman}`, `{enchant_used_slot}`, and `{enchant_description}`.
+`format` is used for an item with slot data, while `no-slot-format` is used by `display-value-with-no-slot`. The enchantment format supports `{enchant_icon}`, `{enchant_name}`, `{enchant_raw_name}`, `{enchant_level}`, `{enchant_level_roman}`, `{enchant_used_slot}`, and `{enchant_description}`.
 
 `sort` uses supported enchantment-plugin ordering when available. `auto-add-space` inserts a leading space before a non-empty level or slot-cost placeholder. `level-hide-one` suppresses the level for enchantments whose maximum level is one.
 
 With `auto-parse: true`, the plugin also replaces Add Lore placeholders already written in an item's existing lore. This is needed when placeholders are placed in item definitions from another plugin. See [Item Placeholder](../features/item-placeholder.md) for usage notes.
+
+Use `enchant-icons` to map full namespaced enchantment IDs to font characters, with `default` for unknown IDs. To show a bitmap Roman numeral, map the level in `enchant-level` and use `{enchant_level}`. The separate `{enchant_level_roman}` placeholder produces text.
 
 ## Enchantment descriptions
 
@@ -113,7 +116,12 @@ settings:
     packet-listener-priority: LOWEST
 ```
 
-`only-in-player-inventory` limits updates to items in a player's own inventory. With `check-chests-only: true`, the limitation is relaxed for non-chest interfaces; set it to `false` to apply the limitation to every open inventory.
+With PacketEvents, set `only-in-player-inventory: true` to skip both automatic slot assignment and lore formatting on menu items. The player's inventory and hotbar still show lore while a menu is open.
+
+* `check-chests-only: true` also allows inventories with a world location, such as renamed chests, double chests and crafting tables. Virtual menus without a location are skipped regardless of title or inventory type.
+* `check-chests-only: false` excludes the entire top inventory, including real containers.
+
+Set `only-in-player-inventory: false` to disable this filter.
 
 `packetevents` is the recommended `use-listener-plugin` value. `eco` is an alternative for servers that use the Eco listener. `packet-listener-priority` accepts the priorities supported by the selected listener; use it only when resolving lore ordering conflicts with another plugin. Some packet-based item or enchantment plugins always place their lore first and cannot be reordered by Add Lore.
 
