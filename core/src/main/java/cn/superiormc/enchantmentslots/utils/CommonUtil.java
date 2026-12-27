@@ -7,6 +7,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 
@@ -19,6 +20,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class CommonUtil {
+
+    private static final int INVALID_SLOT = -10000;
 
     public static boolean checkPluginLoad(String pluginName) {
         if (pluginName.equals("EcoEnchants") && EnchantmentSlots.instance.getServer().getPluginManager().isPluginEnabled(pluginName)) {
@@ -51,17 +54,12 @@ public class CommonUtil {
     }
 
     public static boolean inPlayerInventory(Player player, int slot, int windowID) {
-        int topSize = player.getOpenInventory().getTopInventory().getSize();
-        if (windowID == 0 || (player.getOpenInventory().getTopInventory() instanceof CraftingInventory &&
-                player.getOpenInventory().getTopInventory().getSize() == 5)) {
-            return slot >= 5 && slot <= 44;
-        }
-        return slot >= topSize;
+        return convertNMSSlotToBukkitSlot(slot, windowID, player) != INVALID_SLOT;
     }
 
     public static ItemStack getItemFromSlot(Player player, int slot) {
         if (slot == 39) {
-            return player.getInventory().getItem(EquipmentSlot.HAND);
+            return player.getInventory().getItem(EquipmentSlot.HEAD);
         } else if (slot == 38) {
             return player.getInventory().getItem(EquipmentSlot.CHEST);
         } else if (slot == 37) {
@@ -70,7 +68,7 @@ public class CommonUtil {
             return player.getInventory().getItem(EquipmentSlot.FEET);
         } else if (slot == 40) {
             return player.getInventory().getItem(EquipmentSlot.OFF_HAND);
-        } else if (slot == -10000) {
+        } else if (slot == INVALID_SLOT) {
             return new ItemStack(Material.AIR);
         }
         return player.getInventory().getItem(slot);
@@ -189,37 +187,33 @@ public class CommonUtil {
     }
 
     public static int convertNMSSlotToBukkitSlot(int slot, int windowID, Player player) {
+        // Window 0 uses the player layout even while a container is open.
         if (windowID == 0) {
-            if (slot < 5 || slot > 44) {
-                return -10000;
-            }
-            int spigotSlot;
-            if (slot >= 36) {
-                spigotSlot = slot - 36;
-            } else if (slot <= 8) {
-                spigotSlot = slot + 31;
-            } else {
-                spigotSlot = slot;
-            }
-            return spigotSlot;
-        } else {
-            int topSize = player.getOpenInventory().getTopInventory().getSize();
-            if (topSize == 5 && CommonUtil.inPlayerInventory(player, slot, windowID)) {
-                topSize = 9;
-            }
-            if (slot < topSize || slot > topSize + 36) {
-                return -10000;
-            }
-            int spigotSlot;
-            // 如果是最后9个格子
-            if (slot >= 27 + topSize) {
-                spigotSlot = slot - 27 - topSize;
-                // 如果是中间三排
-            } else {
-                spigotSlot = slot - topSize + 9;
-            }
-            return spigotSlot;
+            return convertPlayerSlot(slot);
         }
+        Inventory top = player.getOpenInventory().getTopInventory();
+        int topSize = top.getSize();
+        if (top instanceof CraftingInventory && topSize == 5) {
+            return convertPlayerSlot(slot);
+        }
+        int index = slot - topSize;
+        if (index < 0 || index >= 36) {
+            return INVALID_SLOT;
+        }
+        return index >= 27 ? index - 27 : index + 9;
+    }
+
+    private static int convertPlayerSlot(int slot) {
+        if (slot < 5 || slot > 45) {
+            return INVALID_SLOT;
+        }
+        if (slot <= 8) {
+            return 39 - (slot - 5);
+        }
+        if (slot == 45) {
+            return 40;
+        }
+        return slot >= 36 ? slot - 36 : slot;
     }
 
     public static int[] parseAddSlotRange(String input) {
