@@ -18,11 +18,11 @@ settings:
         run-sync: true
 ```
 
-`SetSlotPacket` uses PacketEvents and handles server `SET_SLOT` packets for a player's inventory. It is the normal choice for assigning default slots to matching items as they are received. It also updates the item shown to the client.
+`SetSlotPacket` uses PacketEvents and handles both `SET_SLOT` and `SET_PLAYER_INVENTORY` packets. Only confirmed player slots (including armor and offhand) can change the inventory. The item must still match the original stack, including its count and components. Full-window and cursor updates only affect the display. It is the normal choice for assigning default slots to matching items as they are received. It also updates the item shown to the client.
 
 `remove-illegal-excess-enchant.enabled` removes enchantments when their total slot cost exceeds the item's limit. Enchantments are removed in the order provided by the item metadata until the item fits. `hide-remove-message` suppresses the player and console notification for that removal.
 
-`ignore-join-time` delays illegal-enchantment checks after a player joins. It is measured in server ticks; use `-1` to disable the delay. `run-sync` performs the packet-triggered slot and enchantment update on the server thread and is recommended unless a compatibility investigation requires otherwise.
+`ignore-join-time` delays illegal-enchantment checks after a player joins. It is measured in server ticks; use `-1` to disable the delay. Keep `run-sync` enabled to schedule changes on the player’s thread. Setting it to `false` only allows immediate processing when already on the main thread outside Folia.
 
 ## Paper inventory trigger
 
@@ -40,7 +40,7 @@ settings:
 
 Keep `ignore-equipment-when-open-other-invenotry` enabled to avoid a known Paper equipment-slot issue while another inventory is open. The option name is spelled `invenotry` in the configuration and must remain spelled that way.
 
-The `enabled` and `hide-remove-message` values from the `SetSlotPacket` illegal-enchantment section are also used by this trigger. Its nested `enabled` value controls whether excess enchantments are removed.
+This trigger uses its own `remove-illegal-excess-enchant.enabled` flag and shares `ignore-join-time` and `hide-remove-message` with the packet trigger.
 
 ## Enchanting, anvil, and smithing
 

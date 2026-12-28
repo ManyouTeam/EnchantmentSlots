@@ -4,65 +4,51 @@ import cn.superiormc.enchantmentslots.managers.ConfigManager;
 import cn.superiormc.enchantmentslots.managers.LanguageManager;
 import cn.superiormc.enchantmentslots.methods.Dupe;
 import cn.superiormc.enchantmentslots.methods.SlotUtil;
+import cn.superiormc.enchantmentslots.objects.InventoryChangeGuard;
+import cn.superiormc.enchantmentslots.utils.InventorySlotUtil;
+import cn.superiormc.enchantmentslots.utils.InventorySlotUtil.SlotTarget;
+import cn.superiormc.enchantmentslots.utils.ItemUtil;
 import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.inventory.CraftingInventory;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 public class DupeListener implements Listener {
 
+    private static final String TRIGGER = "settings.set-slot-trigger.PlayerInventorySlotChangeEvent";
+
     @EventHandler
     public void onCheckChange(PlayerInventorySlotChangeEvent event) {
-        ItemStack item = event.getNewItemStack();
         Player player = event.getPlayer();
-        int slot = event.getSlot();
-        if (ConfigManager.configManager.getBoolean("enchant-gui.anti-dupe-checker", false)) {
-            if (Dupe.isGuiDisplayItem(item)) {
-                player.getInventory().setItem(slot, null);
+        ItemStack item = event.getNewItemStack();
+        boolean enabled = ConfigManager.configManager.getBoolean(TRIGGER + ".enabled", false);
+        boolean remove = ConfigManager.configManager.getBoolean("enchant-gui.anti-dupe-checker", false)
+                && Dupe.isGuiDisplayItem(item);
+        if (!enabled && !remove) {
+            return;
+        }
+        int rawSlot = event.getRawSlot();
+        SlotTarget target = InventorySlotUtil.resolveEventSlot(player, rawSlot, event.getSlot());
+        if (!target.isPlayerInventory()) {
+            return;
+        }
+        if (!ItemUtil.isValid(item)) {
+            PlayerCacheListener.forgetWrite(player.getUniqueId(), target.bukkitSlot());
+            return;
+        }
+        boolean ignoreEquipment = remove || ConfigManager.configManager.getBoolean(
+                TRIGGER + ".ignore-equipment-when-open-other-invenotry", true);
+        if (ignoreEquipment && InventorySlotUtil.isAmbiguousEquipment(player, rawSlot, item)) {
+            return;
+        }
+        InventoryChangeGuard guard = new InventoryChangeGuard(player, target, item);
+        if (remove) {
+            if (guard.remove()) {
                 LanguageManager.languageManager.sendStringText(player, "dupe-removed");
-                return;
             }
+            return;
         }
-        if (ConfigManager.configManager.getBoolean("settings.set-slot-trigger.PlayerInventorySlotChangeEvent.enabled", false)) {
-            if (ConfigManager.configManager.getBoolean("settings.set-slot-trigger.PlayerInventorySlotChangeEvent.ignore-equipment-when-open-other-invenotry", true) &&
-                    !(player.getOpenInventory().getTopInventory() instanceof CraftingInventory)) {
-                switch (slot) {
-                    case 5:
-                        if (player.getInventory().getItem(EquipmentSlot.HEAD).hashCode() == item.hashCode()) {
-                            return;
-                        }
-                        break;
-                    case 6:
-                        if (player.getInventory().getItem(EquipmentSlot.CHEST).hashCode() == item.hashCode()) {
-                            return;
-                        }
-                        break;
-                    case 7:
-                        if (player.getInventory().getItem(EquipmentSlot.LEGS).hashCode() == item.hashCode()) {
-                            return;
-                        }
-                        break;
-                    case 8:
-                        if (player.getInventory().getItem(EquipmentSlot.FEET).hashCode() == item.hashCode()) {
-                            return;
-                        }
-                        break;
-                    case 45:
-                        if (player.getInventory().getItem(EquipmentSlot.OFF_HAND).hashCode() == item.hashCode()) {
-                            return;
-                        }
-                        break;
-                }
-            }
-            int defaultSlot = ConfigManager.configManager.getDefaultLimits(item, player);
-            player.getInventory().setItem(slot, SlotUtil.setSlot(item, defaultSlot, false));
-            if (PlayerCacheListener.loadedPlayers.contains(player.getUniqueId()) && !ConfigManager.configManager.isIgnore(item) && ConfigManager.configManager.getBoolean("settings.set-slot-trigger.PlayerInventorySlotChangeEvent.remove-illegal-excess-enchant.enabled", true)) {
-                SlotUtil.removeExcessEnchantments(item, player);
-            }
-        }
+        guard.apply(working -> SlotUtil.updateSlots(working, player, false));
     }
 }

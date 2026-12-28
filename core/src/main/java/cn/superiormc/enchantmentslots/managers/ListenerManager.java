@@ -1,11 +1,25 @@
 package cn.superiormc.enchantmentslots.managers;
 
 import cn.superiormc.enchantmentslots.EnchantmentSlots;
-import cn.superiormc.enchantmentslots.listeners.*;
+import cn.superiormc.enchantmentslots.listeners.DupeListener;
+import cn.superiormc.enchantmentslots.listeners.EnchantGUIEnchantListener;
+import cn.superiormc.enchantmentslots.listeners.ExtraSlotItemsListener;
+import cn.superiormc.enchantmentslots.listeners.GUIListener;
+import cn.superiormc.enchantmentslots.listeners.PlayerAnvilListener;
+import cn.superiormc.enchantmentslots.listeners.PlayerCacheListener;
+import cn.superiormc.enchantmentslots.listeners.PlayerClickListener;
+import cn.superiormc.enchantmentslots.listeners.PlayerEnchantListener;
+import cn.superiormc.enchantmentslots.listeners.PlayerSmithListener;
+import cn.superiormc.enchantmentslots.listeners.QuickShopListener;
 import cn.superiormc.enchantmentslots.methods.AddLore;
 import cn.superiormc.enchantmentslots.methods.EnchantDescriptionDisplay;
 import cn.superiormc.enchantmentslots.protolcol.eco.EcoDisplayModule;
-import cn.superiormc.enchantmentslots.protolcol.packetevents.*;
+import cn.superiormc.enchantmentslots.protolcol.packetevents.ContainerClick;
+import cn.superiormc.enchantmentslots.protolcol.packetevents.SetCreativeSlots;
+import cn.superiormc.enchantmentslots.protolcol.packetevents.SetCursorItem;
+import cn.superiormc.enchantmentslots.protolcol.packetevents.SetSlots;
+import cn.superiormc.enchantmentslots.protolcol.packetevents.WindowItem;
+import cn.superiormc.enchantmentslots.protolcol.packetevents.WindowMerchant;
 import cn.superiormc.enchantmentslots.utils.CommonUtil;
 import cn.superiormc.enchantmentslots.utils.TextUtil;
 import com.github.retrooper.packetevents.PacketEvents;
@@ -102,8 +116,10 @@ class PacketEventsListener {
         registerPacketListener(new WindowItem());
         registerPacketListener(new WindowMerchant());
         registerPacketListener(new SetCreativeSlots());
-        if (CommonUtil.getMinorVersion(21, 5)) {
+        if (CommonUtil.getMinorVersion(21, 2)) {
             registerPacketListener(new SetCursorItem());
+        }
+        if (CommonUtil.getMinorVersion(21, 5)) {
             registerPacketListener(new ContainerClick());
         }
     }

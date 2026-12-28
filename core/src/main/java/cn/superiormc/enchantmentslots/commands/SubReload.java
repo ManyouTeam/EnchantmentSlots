@@ -1,6 +1,7 @@
 package cn.superiormc.enchantmentslots.commands;
 
 import cn.superiormc.enchantmentslots.EnchantmentSlots;
+import cn.superiormc.enchantmentslots.listeners.PlayerCacheListener;
 import cn.superiormc.enchantmentslots.managers.CommandManager;
 import cn.superiormc.enchantmentslots.managers.ConfigManager;
 import cn.superiormc.enchantmentslots.managers.LanguageManager;
@@ -20,6 +21,7 @@ public class SubReload extends AbstractCommand {
         EnchantmentSlots.instance.reloadConfig();
         new LanguageManager();
         new ConfigManager();
+        PlayerCacheListener.clearWrites();
         CommandManager.commandManager.reloadSubCommands();
         LanguageManager.languageManager.sendStringText(player, "plugin-reloaded");
     }
@@ -29,6 +31,7 @@ public class SubReload extends AbstractCommand {
         EnchantmentSlots.instance.reloadConfig();
         new LanguageManager();
         new ConfigManager();
+        PlayerCacheListener.clearWrites();
         CommandManager.commandManager.reloadSubCommands();
         LanguageManager.languageManager.sendStringText("plugin-reloaded");
     }

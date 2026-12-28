@@ -1,55 +1,83 @@
 package cn.superiormc.enchantmentslots.protolcol.packetevents;
 
+import cn.superiormc.enchantmentslots.listeners.PlayerCacheListener;
 import cn.superiormc.enchantmentslots.methods.AddLore;
+import cn.superiormc.enchantmentslots.objects.InventoryContext;
+import cn.superiormc.enchantmentslots.utils.InventorySlotUtil;
+import cn.superiormc.enchantmentslots.utils.InventorySlotUtil.SlotTarget;
+import cn.superiormc.enchantmentslots.utils.InventorySlotUtil.SlotType;
 import cn.superiormc.enchantmentslots.utils.ItemUtil;
+import com.github.retrooper.packetevents.event.PacketListener;
+import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCloseWindow;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerCloseWindow;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerOpenHorseWindow;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerOpenWindow;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
-import com.github.retrooper.packetevents.event.PacketListener;
-
-// 服务端发给客户端
 public class WindowItem implements PacketListener {
 
     @Override
     public void onPacketSend(PacketSendEvent event) {
-        if (!event.getPacketType().equals(PacketType.Play.Server.WINDOW_ITEMS)) {
+        if (event.isCancelled() || !(event.getPlayer() instanceof Player player)) {
+            return;
+        }
+        if (event.getPacketType() == PacketType.Play.Server.OPEN_WINDOW) {
+            WrapperPlayServerOpenWindow window = new WrapperPlayServerOpenWindow(event);
+            PlayerCacheListener.openWindow(player.getUniqueId(), window.getContainerId(), -1);
+        } else if (event.getPacketType() == PacketType.Play.Server.OPEN_HORSE_WINDOW) {
+            WrapperPlayServerOpenHorseWindow window = new WrapperPlayServerOpenHorseWindow(event);
+            PlayerCacheListener.openWindow(player.getUniqueId(), window.getWindowId(), window.getEntityId());
+        } else if (event.getPacketType() == PacketType.Play.Server.CLOSE_WINDOW) {
+            PlayerCacheListener.closeWindow(player.getUniqueId(), new WrapperPlayServerCloseWindow(event).getWindowId());
+        } else if (event.getPacketType() == PacketType.Play.Server.WINDOW_ITEMS) {
+            updateDisplay(player, new WrapperPlayServerWindowItems(event));
+        }
+    }
+
+    @Override
+    public void onPacketReceive(PacketReceiveEvent event) {
+        if (event.isCancelled() || event.getPacketType() != PacketType.Play.Client.CLOSE_WINDOW) {
             return;
         }
         Player player = event.getPlayer();
-        if (player == null) {
-            return;
+        if (player != null) {
+            PlayerCacheListener.closeWindow(player.getUniqueId(), new WrapperPlayClientCloseWindow(event).getWindowId());
         }
-        WrapperPlayServerWindowItems windowItems = new WrapperPlayServerWindowItems(event);
-        Optional<com.github.retrooper.packetevents.protocol.item.ItemStack> optionalCarriedItem = windowItems.getCarriedItem();
-        if (optionalCarriedItem.isPresent()) {
-            ItemStack carriedItem = SpigotConversionUtil.toBukkitItemStack(optionalCarriedItem.get());
-            if (ItemUtil.isValid(carriedItem)) {
-                ItemStack clientItemStack = AddLore.autoAddLore(carriedItem, event.getPlayer(), true);
-                windowItems.setCarriedItem(SpigotConversionUtil.fromBukkitItemStack(clientItemStack));
+    }
+
+    private void updateDisplay(Player player, WrapperPlayServerWindowItems packet) {
+        int windowID = packet.getWindowId();
+        List<ItemStack> items = packet.getItems();
+        InventoryContext context = PlayerCacheListener.updateLayout(player.getUniqueId(), windowID, items.size());
+        packet.getCarriedItem().ifPresent(stack -> {
+            org.bukkit.inventory.ItemStack carried = SpigotConversionUtil.toBukkitItemStack(stack);
+            if (ItemUtil.isValid(carried)) {
+                packet.setCarriedItem(SpigotConversionUtil.fromBukkitItemStack(AddLore.autoAddLore(carried, player, true)));
             }
-        }
-        List<com.github.retrooper.packetevents.protocol.item.ItemStack> tempItems = windowItems.getItems();
-        List<com.github.retrooper.packetevents.protocol.item.ItemStack> clientItemStack = new ArrayList<>();
-        int index = 1;
-        for (com.github.retrooper.packetevents.protocol.item.ItemStack item : tempItems) {
+        });
+        List<ItemStack> shown = new ArrayList<>(items);
+        for (int slot = 0; slot < items.size(); slot++) {
+            ItemStack item = items.get(slot);
             if (item.isEmpty()) {
-                clientItemStack.add(item);
-                index ++;
                 continue;
             }
-            boolean isPlayerInventory = windowItems.getWindowId() == 0 || index > windowItems.getItems().size() - 36;
-            clientItemStack.add(SpigotConversionUtil.fromBukkitItemStack(AddLore.autoAddLore(SpigotConversionUtil.toBukkitItemStack(item), player, isPlayerInventory)
-            ));
-            index ++;
+            SlotTarget target = InventorySlotUtil.resolveSlot(windowID, slot, false, context);
+            if (target.type() == SlotType.UNKNOWN) {
+                continue;
+            }
+            org.bukkit.inventory.ItemStack display = AddLore.autoAddLore(
+                    SpigotConversionUtil.toBukkitItemStack(item), player, target.isPlayerInventory());
+            shown.set(slot, SpigotConversionUtil.fromBukkitItemStack(display));
         }
-        windowItems.setItems(clientItemStack);
+        packet.setItems(shown);
     }
 }

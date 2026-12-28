@@ -1,12 +1,10 @@
 package cn.superiormc.enchantmentslots.utils;
 
 import cn.superiormc.enchantmentslots.EnchantmentSlots;
+import cn.superiormc.enchantmentslots.listeners.PlayerCacheListener;
 import cn.superiormc.enchantmentslots.managers.LanguageManager;
-import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.CraftingInventory;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 
@@ -51,29 +49,18 @@ public class CommonUtil {
     }
 
     public static boolean inPlayerInventory(Player player, int slot, int windowID) {
-        int topSize = player.getOpenInventory().getTopInventory().getSize();
-        if (windowID == 0 || (player.getOpenInventory().getTopInventory() instanceof CraftingInventory &&
-                player.getOpenInventory().getTopInventory().getSize() == 5)) {
-            return slot >= 5 && slot <= 44;
-        }
-        return slot >= topSize;
+        return InventorySlotUtil.resolveSlot(windowID, slot, !getMinorVersion(21, 2),
+                PlayerCacheListener.getInventoryContext(player.getUniqueId())).isPlayerInventory();
+    }
+
+    public static int convertNMSSlotToBukkitSlot(int slot, int windowID, Player player) {
+        InventorySlotUtil.SlotTarget target = InventorySlotUtil.resolveSlot(windowID, slot,
+                !getMinorVersion(21, 2), PlayerCacheListener.getInventoryContext(player.getUniqueId()));
+        return target.isPlayerInventory() ? target.bukkitSlot() : -10000;
     }
 
     public static ItemStack getItemFromSlot(Player player, int slot) {
-        if (slot == 39) {
-            return player.getInventory().getItem(EquipmentSlot.HAND);
-        } else if (slot == 38) {
-            return player.getInventory().getItem(EquipmentSlot.CHEST);
-        } else if (slot == 37) {
-            return player.getInventory().getItem(EquipmentSlot.LEGS);
-        } else if (slot == 36) {
-            return player.getInventory().getItem(EquipmentSlot.FEET);
-        } else if (slot == 40) {
-            return player.getInventory().getItem(EquipmentSlot.OFF_HAND);
-        } else if (slot == -10000) {
-            return new ItemStack(Material.AIR);
-        }
-        return player.getInventory().getItem(slot);
+        return InventorySlotUtil.getItemFromSlot(player, slot);
     }
 
     public static String modifyString(Player player, String text, String... args) {
@@ -95,12 +82,11 @@ public class CommonUtil {
         for (String s : config) {
             s = parseLang(player, s);
             for (int i = 0 ; i < args.length ; i += 2) {
-                String var = "{" + args[i] + "}";
+                String placeholder = "{" + args[i] + "}";
                 if (args[i + 1] == null) {
-                    s = s.replace(var, "");
-                }
-                else {
-                    s = s.replace(var, args[i + 1]);
+                    s = s.replace(placeholder, "");
+                } else {
+                    s = s.replace(placeholder, args[i + 1]);
                 }
             }
             String[] tempVal1 = s.split(";;");
@@ -116,6 +102,7 @@ public class CommonUtil {
     }
 
     public static Pattern pattern8 = Pattern.compile("\\{lang:(.*?)}");
+
     public static String parseLang(Player player, String text) {
         Matcher matcher8 = pattern8.matcher(text);
         while (matcher8.find()) {
@@ -186,40 +173,6 @@ public class CommonUtil {
             }
         }
         return hideStoredEnchants;
-    }
-
-    public static int convertNMSSlotToBukkitSlot(int slot, int windowID, Player player) {
-        if (windowID == 0) {
-            if (slot < 5 || slot > 44) {
-                return -10000;
-            }
-            int spigotSlot;
-            if (slot >= 36) {
-                spigotSlot = slot - 36;
-            } else if (slot <= 8) {
-                spigotSlot = slot + 31;
-            } else {
-                spigotSlot = slot;
-            }
-            return spigotSlot;
-        } else {
-            int topSize = player.getOpenInventory().getTopInventory().getSize();
-            if (topSize == 5 && CommonUtil.inPlayerInventory(player, slot, windowID)) {
-                topSize = 9;
-            }
-            if (slot < topSize || slot > topSize + 36) {
-                return -10000;
-            }
-            int spigotSlot;
-            // 如果是最后9个格子
-            if (slot >= 27 + topSize) {
-                spigotSlot = slot - 27 - topSize;
-                // 如果是中间三排
-            } else {
-                spigotSlot = slot - topSize + 9;
-            }
-            return spigotSlot;
-        }
     }
 
     public static int[] parseAddSlotRange(String input) {

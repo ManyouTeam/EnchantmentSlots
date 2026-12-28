@@ -1,6 +1,7 @@
 package cn.superiormc.enchantmentslots.methods;
 
 import cn.superiormc.enchantmentslots.EnchantmentSlots;
+import cn.superiormc.enchantmentslots.listeners.PlayerCacheListener;
 import cn.superiormc.enchantmentslots.managers.ConfigManager;
 import cn.superiormc.enchantmentslots.managers.LanguageManager;
 import cn.superiormc.enchantmentslots.objects.ObjectExtraSlotsItem;
@@ -52,6 +53,23 @@ public class SlotUtil {
                     slotValue);
         }
         item.setItemMeta(meta);
+        return item;
+    }
+
+    public static ItemStack updateSlots(ItemStack item, Player player, boolean fromPacket) {
+        int defaultSlots = ConfigManager.configManager.getDefaultLimits(item, player);
+        if (fromPacket && defaultSlots <= 0) {
+            return item;
+        }
+        if (!fromPacket || ConfigManager.configManager.getBoolean("settings.set-slot-trigger.SetSlotPacket.enabled", true)) {
+            setSlot(item, defaultSlots, false);
+        }
+        String trigger = fromPacket ? "SetSlotPacket" : "PlayerInventorySlotChangeEvent";
+        if (PlayerCacheListener.loadedPlayers.contains(player.getUniqueId())
+                && ConfigManager.configManager.getBoolean("settings.set-slot-trigger." + trigger
+                + ".remove-illegal-excess-enchant.enabled", true) && !ConfigManager.configManager.isIgnore(item)) {
+            removeExcessEnchantments(item, player);
+        }
         return item;
     }
 
