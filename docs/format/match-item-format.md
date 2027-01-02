@@ -96,6 +96,28 @@ For MMOItems and EcoItems plugin, there is also a `use-tier-identity` option ava
 
 For list of supported item plugins, please see [here](../info/compatibility.md#directly-supported-custom-items-plugins-list).
 
+### Quality and slot quality
+
+`quality` matches the actual quality ID from an item hook: EnchantmentReform equipment quality, MMOItems tier, EcoItems rarity or EcoArmor tier. This is independent of `use-tier-identify-slots` and vanilla `rarity`.
+
+```yaml
+match-item:
+  quality:
+    - rare
+    - epic
+```
+
+`slot-quality` matches the [quality selected by a slot rule](../enchantment-slot/item-slot-settings.md#quality-slots). A plain diamond sword can match `slot-quality` through a material rule even when it has no `quality`.
+
+```yaml
+match-item:
+  slot-quality:
+    - epic
+  has-slot: 3
+```
+
+Both rules take nonempty lists of exact string IDs and work inside `any` and `not`. Do not use `slot-quality` inside `item_slots_settings`, even in a nested group: it would depend on the rule currently being selected.
+
 ### Material
 
 Require item material must be the value of this list. This is very similar to items rule, but this rule will only use vanilla item material type.

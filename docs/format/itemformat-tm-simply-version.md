@@ -1,5 +1,27 @@
 # 📝ItemFormat™ (Simply version)
 
+## External items
+
+Use the same two fields for extra slot, remove slot and deenchant items. For example, to accept a token crafted by CraftEngine:
+
+```yaml
+display-item:
+  hook-plugin: CraftEngine
+  hook-item: journey_mining;;copper_slot
+
+add-slots: 1
+chance: 100
+
+match-item:
+  slot-quality:
+    - common
+    - uncommon
+```
+
+The plugin builds the item for commands and refunds. ES recognizes it by plugin and full ID without adding an ES tag. Use `namespace;;id` for CraftEngine, `TYPE;;ID` for MMOItems, `namespace:id` for ItemsAdder and the custom item ID for EnchantmentReform. Use a unique binding across all three folders. Duplicate bindings are disabled.
+
+Use a normal material definition instead for a native ES token. Native tokens are identified by their ES tag. In both cases, commands, use limits and linked removers refer to the ES file name without `.yml`.
+
 ## Material
 
 If the value is empty or illegal, defaults to stone.

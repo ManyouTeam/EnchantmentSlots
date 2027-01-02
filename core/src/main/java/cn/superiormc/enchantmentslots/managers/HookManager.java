@@ -6,7 +6,6 @@ import cn.gtemc.itembridge.core.BukkitItemBridge;
 import cn.superiormc.enchantmentslots.EnchantmentSlots;
 import cn.superiormc.enchantmentslots.hooks.enchants.*;
 import cn.superiormc.enchantmentslots.hooks.items.*;
-import cn.superiormc.enchantmentslots.hooks.items.AbstractItemHook;
 import cn.superiormc.enchantmentslots.methods.AddLore;
 import cn.superiormc.enchantmentslots.methods.EnchantsUtil;
 import cn.superiormc.enchantmentslots.papi.PlaceholderAPIExpansion;
@@ -26,6 +25,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class HookManager {
 
@@ -45,7 +45,7 @@ public class HookManager {
         hookManager = this;
         initNormalHook();
         initItemHook();
-        if (ConfigManager.configManager.getString("hook-item-method").equalsIgnoreCase("ITEMBRIDGE")) {
+        if ("ITEMBRIDGE".equalsIgnoreCase(ConfigManager.configManager.getString("hook-item-method"))) {
             itemBridgeHook = BukkitItemBridge.builder()
                     .onHookSuccess(p -> TextUtil.sendMessage(null, TextUtil.pluginPrefix() + " §fUSItemBridge successfully hook into " + p + "."))
                     .detectSupportedPlugins()
@@ -76,7 +76,7 @@ public class HookManager {
     }
 
     private void initItemHook() {
-        itemHooks = new HashMap<>();
+        itemHooks = new LinkedHashMap<>();
         if (CommonUtil.checkPluginLoad("ItemsAdder")) {
             registerNewItemHook("ItemsAdder", new ItemItemsAdderHook());
         }
@@ -141,6 +141,36 @@ public class HookManager {
         }
     }
 
+    public ItemStack getHookItem(Player player, String pluginName, String itemID) {
+        AbstractItemHook hook = itemHooks.get(pluginName);
+        if (itemBridgeHook != null && (hook == null || !itemID.contains(";;"))) {
+            Optional<ItemStack> result = itemBridgeHook.build(pluginName, player, itemID);
+            if (result.isPresent()) {
+                return result.get();
+            }
+        }
+        if (hook == null) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: display-item.hook-plugin: cannot find "
+                    + pluginName + " for " + itemID + "; cancelling item creation.");
+            return null;
+        }
+        return hook.getHookItemByID(player, itemID);
+    }
+
+    public String getHookItemID(String pluginName, ItemStack item) {
+        if (!item.hasItemMeta()) {
+            return null;
+        }
+        AbstractItemHook hook = itemHooks.get(pluginName);
+        if (hook != null) {
+            String id = hook.getIDByItemStack(item);
+            if (id != null) {
+                return id;
+            }
+        }
+        return itemBridgeHook == null ? null : itemBridgeHook.idOrNull(pluginName, item);
+    }
+
     public String parseItemID(ItemStack hookItem) {
         if (!hookItem.hasItemMeta()) {
             return hookItem.getType().name().toLowerCase();
@@ -160,9 +190,8 @@ public class HookManager {
         return hookItem.getType().name().toLowerCase();
     }
 
-    // Without color code.
     public String getItemQuality(ItemStack item) {
-        for (AbstractEnchantHook hook : enchantHooks.values()) {
+        for (AbstractItemHook hook : itemHooks.values()) {
             String quality = hook.getItemQuality(item);
             if (quality != null && !quality.isBlank()) {
                 return quality;
@@ -225,8 +254,10 @@ public class HookManager {
                         return tempVal1;
                     }
                 }
-            } catch (Throwable ignored) {
-                ignored.printStackTrace();
+            } catch (RuntimeException | LinkageError exception) {
+                ErrorManager.errorManager.sendErrorMessage("§cError: " + enchantHook.getPluginName()
+                        + " could not read the description of " + enchantment.getKey()
+                        + ": " + exception.getMessage() + "; trying the next hook.");
             }
         }
         return Collections.emptyList();

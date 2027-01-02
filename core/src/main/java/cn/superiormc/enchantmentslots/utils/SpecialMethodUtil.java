@@ -5,6 +5,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
@@ -29,6 +30,9 @@ public interface SpecialMethodUtil {
     void setItemName(ItemMeta meta, String name, Player player);
 
     void setItemLore(ItemMeta meta, List<String> lore, Player player);
+
+    default void preserveTooltipLines(ItemStack item) {
+    }
 
     void sendChat(Player player, String text);
 

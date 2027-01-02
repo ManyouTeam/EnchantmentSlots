@@ -10,7 +10,6 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,7 +30,7 @@ public class ObjectDeenchantItem {
 
     private final String id;
 
-    private final ConfigurationSection section;
+    private final ConfigurationSection displayItem;
 
     private final ConfigurationSection matchItem;
 
@@ -59,7 +58,7 @@ public class ObjectDeenchantItem {
 
     public ObjectDeenchantItem(String id, ConfigurationSection section) {
         this.id = id;
-        this.section = section;
+        this.displayItem = section.getConfigurationSection("display-item");
         this.matchItem = section.getConfigurationSection("match-item");
         this.chance = Math.max(0, Math.min(100, section.getDouble("chance", 100)));
         this.returnEnchantBookChance = Math.max(0, Math.min(100,
@@ -94,11 +93,7 @@ public class ObjectDeenchantItem {
     }
 
     public ItemStack getItem(Player player) {
-        ItemStack item = ItemUtil.buildItemStack(player, section.getConfigurationSection("display-item"));
-        ItemMeta meta = item.getItemMeta();
-        meta.getPersistentDataContainer().set(ENCHANTMENT_SLOTS_DEENCHANT, PersistentDataType.STRING, id);
-        item.setItemMeta(meta);
-        return item;
+        return ItemUtil.buildUseItem(player, displayItem, ENCHANTMENT_SLOTS_DEENCHANT, id);
     }
 
     public boolean canApply(Player player, ItemStack item) {

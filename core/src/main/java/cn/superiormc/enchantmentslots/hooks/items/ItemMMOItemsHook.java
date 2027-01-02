@@ -27,31 +27,33 @@ public class ItemMMOItemsHook extends AbstractItemHook {
 
     @Override
     public String getIDByItemStack(ItemStack hookItem) {
-        String tempVal1 = MMOItems.getID(hookItem);
-        if (tempVal1 == null || tempVal1.isEmpty()) {
+        String id = MMOItems.getID(hookItem);
+        if (id == null || id.isEmpty()) {
             return null;
         }
-        String tempVal2 = MMOItems.getTypeName(hookItem);
-        if (tempVal2 == null || tempVal2.isEmpty()) {
-            return null;
-        }
-        else {
-            return tempVal2 + ";;" + tempVal1;
-        }
+        String type = MMOItems.getTypeName(hookItem);
+        return type == null || type.isEmpty() ? null : type + ";;" + id;
     }
 
     @Override
     public String getSimplyIDByItemStack(ItemStack hookItem) {
-        String tempVal1 = MMOItems.getID(hookItem);
-        if (tempVal1 != null && !tempVal1.isEmpty()) {
-            if (ConfigManager.configManager.getBoolean("settings.use-tier-identify-slots", false)) {
-                ItemTier tempVal2 = ItemTier.ofItem(NBTItem.get(hookItem));
-                if (tempVal2 != null) {
-                    return tempVal2.getId();
-                }
+        if (ConfigManager.configManager.getBoolean("settings.use-tier-identify-slots", false)) {
+            String quality = getItemQuality(hookItem);
+            if (quality != null) {
+                return quality;
             }
-            return tempVal1;
         }
-        return null;
+        String id = MMOItems.getID(hookItem);
+        return id == null || id.isEmpty() ? null : id;
+    }
+
+    @Override
+    public String getItemQuality(ItemStack item) {
+        String id = MMOItems.getID(item);
+        if (id == null || id.isEmpty()) {
+            return null;
+        }
+        ItemTier tier = ItemTier.ofItem(NBTItem.get(item));
+        return tier == null ? null : tier.getId();
     }
 }

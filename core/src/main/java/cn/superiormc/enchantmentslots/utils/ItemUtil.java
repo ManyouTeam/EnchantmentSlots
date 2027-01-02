@@ -2,6 +2,7 @@ package cn.superiormc.enchantmentslots.utils;
 
 import cn.superiormc.enchantmentslots.EnchantmentSlots;
 import cn.superiormc.enchantmentslots.managers.ErrorManager;
+import cn.superiormc.enchantmentslots.managers.HookManager;
 import com.google.common.base.Enums;
 import com.google.common.collect.MultimapBuilder;
 import org.bukkit.Material;
@@ -14,6 +15,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -21,13 +23,43 @@ import java.util.*;
 
 public class ItemUtil {
 
-    public static ItemStack buildItemStack(@NotNull Player player, @Nullable ConfigurationSection section, String... args) {
-        ItemStack item = new ItemStack(Material.STONE);
-        if (section == null) {
-            ErrorManager.errorManager.sendErrorMessage("§cError: Can not parse item because the " +
-                    "config section is null.");
+    public static ItemStack buildUseItem(Player player, ConfigurationSection display, NamespacedKey key, String id) {
+        ItemStack item = buildItemStack(player, display);
+        if (item == null || display.contains("hook-plugin")) {
             return item;
         }
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: " + key.getKey() + "/" + id
+                    + ".yml: display-item has no item meta; cancelling item creation.");
+            return null;
+        }
+        meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    public static ItemStack buildItemStack(@NotNull Player player, @Nullable ConfigurationSection section, String... args) {
+        if (section == null) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Missing item configuration; cancelling item creation.");
+            return null;
+        }
+        if (section.contains("hook-plugin") || section.contains("hook-item")) {
+            if (!(section.get("hook-plugin") instanceof String plugin) || plugin.isBlank()
+                    || !(section.get("hook-item") instanceof String id) || id.isBlank()) {
+                ErrorManager.errorManager.sendErrorMessage("§cError: " + section.getCurrentPath()
+                        + ": expected hook-plugin and hook-item; cancelling item creation.");
+                return null;
+            }
+            ItemStack result = HookManager.hookManager.getHookItem(player, plugin, id);
+            if (!isValid(result) || !id.equals(HookManager.hookManager.getHookItemID(plugin, result))) {
+                ErrorManager.errorManager.sendErrorMessage("§cError: " + section.getCurrentPath() + ".hook-item: cannot resolve "
+                        + plugin + " item '" + id + "' with the same ID; cancelling item creation.");
+                return null;
+            }
+            return result.clone();
+        }
+        ItemStack item = new ItemStack(Material.STONE);
         String materialKey = section.getString("material");
         if (materialKey != null) {
             Material material = Material.getMaterial(materialKey.toUpperCase());
@@ -124,7 +156,7 @@ public class ItemUtil {
     }
 
     public static ItemStack generateEnchantedBook(Enchantment enchantment, int level) {
-        ItemStack enchantedBook = new ItemStack(org.bukkit.Material.ENCHANTED_BOOK);
+        ItemStack enchantedBook = new ItemStack(Material.ENCHANTED_BOOK);
         EnchantmentStorageMeta meta = (EnchantmentStorageMeta) enchantedBook.getItemMeta();
 
         meta.addStoredEnchant(enchantment, level, true);

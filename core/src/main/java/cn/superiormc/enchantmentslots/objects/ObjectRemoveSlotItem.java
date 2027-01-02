@@ -10,7 +10,6 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
@@ -32,7 +31,7 @@ public class ObjectRemoveSlotItem {
 
     private final String id;
 
-    private final ConfigurationSection section;
+    private final ConfigurationSection displayItem;
 
     private final ConfigurationSection matchItem;
 
@@ -62,7 +61,7 @@ public class ObjectRemoveSlotItem {
 
     public ObjectRemoveSlotItem(String id, ConfigurationSection section) {
         this.id = id;
-        this.section = section;
+        this.displayItem = section.getConfigurationSection("display-item");
         this.matchItem = section.getConfigurationSection("match-item");
         this.chance = Math.max(0, Math.min(100, section.getDouble("chance", 100)));
         this.removeType = parseType(section.getString("remove-type", "FIXED"));
@@ -111,11 +110,7 @@ public class ObjectRemoveSlotItem {
     }
 
     public ItemStack getItem(Player player) {
-        ItemStack item = ItemUtil.buildItemStack(player, section.getConfigurationSection("display-item"));
-        ItemMeta meta = item.getItemMeta();
-        meta.getPersistentDataContainer().set(ENCHANTMENT_SLOTS_REMOVE, PersistentDataType.STRING, id);
-        item.setItemMeta(meta);
-        return item;
+        return ItemUtil.buildUseItem(player, displayItem, ENCHANTMENT_SLOTS_REMOVE, id);
     }
 
     public boolean canApply(Player player, ItemStack item) {

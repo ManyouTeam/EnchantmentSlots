@@ -42,7 +42,7 @@ match-item:
 
 ## General Options
 
-* `display-item`: The appearance of the extra slot item. Use the simple version of [ItemFormat](../format/itemformat-tm-simply-version.md).
+* `display-item`: Use [ItemFormat](../format/itemformat-tm-simply-version.md) for a native ES item or bind a plugin item with `hook-plugin` and `hook-item`.
 * `add-slots`: The number of enchantment slots added after a successful use. Defaults to `1`.
 * `chance`: The success chance, from `0` to `100`. Defaults to `100`; values outside this range are clamped to the nearest limit.
 * `conditions`: The conditions the player must meet to use this item. Use [Condition Format](../format/condition-format.md). Use `[]` when no conditions are required.
@@ -55,6 +55,6 @@ match-item:
 Extra slot items cannot be used in Creative mode. They also cannot increase an item beyond the maximum slot limit configured by the plugin.
 {% endhint %}
 
-## Linked-remover tracking
+## Tracking and refunds
 
-An extra slot item writes per-use slot data to the target item's NBT only when at least one `LINKED_EXTRA` remove slot item references its ID through `linked-extra-slot-item`. Each successful use records the actual number of slots added, including an increase truncated by the maximum slot limit. Unlinked extra slot items do not write this tracking data.
+Each successful use records the ES file ID and actual number of slots added, including increases truncated by the maximum. A `LINKED_EXTRA` remover reverses the latest matching use and returns one item from that definition. For external items, the provider builds the refund.

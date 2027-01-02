@@ -26,7 +26,7 @@ public class ObjectExtraSlotsItem {
 
     private final String id;
 
-    private double chance;
+    private final double chance;
 
     private final int minAddSlot;
 
@@ -34,7 +34,7 @@ public class ObjectExtraSlotsItem {
 
     private final ConfigurationSection matchItem;
 
-    private final ConfigurationSection section;
+    private final ConfigurationSection displayItem;
 
     private final ObjectCondition condition;
 
@@ -46,6 +46,7 @@ public class ObjectExtraSlotsItem {
 
     public ObjectExtraSlotsItem(String id, ConfigurationSection section) {
         this.id = id;
+        this.displayItem = section.isConfigurationSection("display-item") ? section.getConfigurationSection("display-item") : section;
         this.chance = Math.max(0, Math.min(100, section.getDouble("chance", 100)));
         this.matchItem = section.getConfigurationSection("match-item");
         int[] addSlotRange = CommonUtil.parseAddSlotRange(section.getString("add-slots", "1"));
@@ -55,21 +56,10 @@ public class ObjectExtraSlotsItem {
         this.successAction = new ObjectAction(section.getConfigurationSection("success-actions"));
         this.failAction = new ObjectAction(section.getConfigurationSection("fail-actions"));
         this.useLimit = new ItemUseLimit("extra-slot", id, section);
-        this.section = section;
     }
 
     public ItemStack getItem(Player player) {
-        ConfigurationSection itemSection = section.getConfigurationSection("display-item");
-        if (itemSection == null) {
-            itemSection = section;
-        }
-        ItemStack resultItem = ItemUtil.buildItemStack(player, itemSection);
-        ItemMeta meta = resultItem.getItemMeta();
-        meta.getPersistentDataContainer().set(ENCHANTMENT_SLOTS_EXTRA,
-                PersistentDataType.STRING,
-                id);
-        resultItem.setItemMeta(meta);
-        return resultItem;
+        return ItemUtil.buildUseItem(player, displayItem, ENCHANTMENT_SLOTS_EXTRA, id);
     }
 
     public boolean canApply(Player player, ItemStack item) {
@@ -81,7 +71,7 @@ public class ObjectExtraSlotsItem {
     }
 
     public boolean matchesItem(ItemStack item) {
-        return matchItem == null || MatchItemManager.matchItemManager.getMatch(matchItem, item);
+        return MatchItemManager.matchItemManager.getMatch(matchItem, item);
     }
 
     public int getAddSlot() {
@@ -113,7 +103,9 @@ public class ObjectExtraSlotsItem {
             return;
         }
         List<UsedSlots> usedSlots = getUsedSlots(targetItem.getItemMeta());
-        if (usedSlots == null) usedSlots = new ArrayList<>();
+        if (usedSlots == null) {
+            usedSlots = new ArrayList<>();
+        }
         usedSlots.add(new UsedSlots(extraItemId, slots));
         saveUsedSlots(targetItem, usedSlots);
     }
@@ -136,7 +128,9 @@ public class ObjectExtraSlotsItem {
     }
 
     public static boolean consumeLatestRecordedSlots(ItemStack targetItem, String extraItemId, int slots) {
-        if (slots <= 0 || targetItem == null || !targetItem.hasItemMeta()) return false;
+        if (slots <= 0 || targetItem == null || !targetItem.hasItemMeta()) {
+            return false;
+        }
         List<UsedSlots> usedSlots = getUsedSlots(targetItem.getItemMeta());
         if (usedSlots == null) {
             return false;
@@ -210,22 +204,30 @@ public class ObjectExtraSlotsItem {
             return false;
         }
         long trackedSlots = 0;
-        for (UsedSlots used : usedSlots) trackedSlots += used.slots;
+        for (UsedSlots used : usedSlots) {
+            trackedSlots += used.slots;
+        }
         return trackedSlots <= Integer.MAX_VALUE;
     }
 
     private static List<UsedSlots> getUsedSlots(ItemMeta meta) {
         List<UsedSlots> result = new ArrayList<>();
-        if (meta == null) return result;
+        if (meta == null) {
+            return result;
+        }
         String serialized = meta.getPersistentDataContainer().get(USED_EXTRA_SLOTS, PersistentDataType.STRING);
-        if (serialized == null || serialized.isEmpty()) return result;
+        if (serialized == null || serialized.isEmpty()) {
+            return result;
+        }
         try {
             JSONArray array = new JSONArray(serialized);
             for (int i = 0; i < array.length(); i++) {
                 JSONObject record = array.getJSONObject(i);
                 String itemId = record.getString("id");
                 int slots = record.getInt("slots");
-                if (itemId.isEmpty() || slots <= 0) return null;
+                if (itemId.isEmpty() || slots <= 0) {
+                    return null;
+                }
                 result.add(new UsedSlots(itemId, slots));
             }
             return result;
@@ -251,16 +253,6 @@ public class ObjectExtraSlotsItem {
         targetItem.setItemMeta(meta);
     }
 
-    private static final class UsedSlots {
-        private final String itemId;
-        private int slots;
-
-        private UsedSlots(String itemId, int slots) {
-            this.itemId = itemId;
-            this.slots = slots;
-        }
-    }
-
     public boolean hasReachedUseLimit(ItemStack targetItem) {
         return useLimit.isReached(targetItem);
     }
@@ -275,5 +267,16 @@ public class ObjectExtraSlotsItem {
 
     public int getUseCount(ItemStack targetItem) {
         return useLimit.getUseCount(targetItem);
+    }
+
+    private static final class UsedSlots {
+        private final String itemId;
+
+        private int slots;
+
+        private UsedSlots(String itemId, int slots) {
+            this.itemId = itemId;
+            this.slots = slots;
+        }
     }
 }

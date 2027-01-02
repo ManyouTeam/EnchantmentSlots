@@ -17,11 +17,15 @@ public class ItemEcoArmorHook extends AbstractItemHook {
 
     @Override
     public ItemStack getHookItemByID(Player player, String hookItemID) {
-        ArmorSet armorSet = ArmorSets.getByID(hookItemID.split(";;")[0]);
+        String[] parts = hookItemID.split(";;", -1);
+        if (parts.length != 2 || parts[0].isBlank() || parts[1].isBlank()) {
+            return returnNullItem(hookItemID);
+        }
+        ArmorSet armorSet = ArmorSets.getByID(parts[0]);
         if (armorSet == null) {
             return returnNullItem(hookItemID);
         }
-        ArmorSlot armorSlot = ArmorSlot.getSlot(hookItemID.split(";;")[1].toUpperCase());
+        ArmorSlot armorSlot = ArmorSlot.getSlot(parts[1].toUpperCase());
         if (armorSlot == null) {
             return returnNullItem(hookItemID);
         }
@@ -46,9 +50,9 @@ public class ItemEcoArmorHook extends AbstractItemHook {
     @Override
     public String getSimplyIDByItemStack(ItemStack hookItem) {
         if (ConfigManager.configManager.getBoolean("settings.use-tier-identify-slots", false)) {
-            Tier tier = ArmorUtils.getTier(hookItem);
-            if (tier != null) {
-                return tier.getID();
+            String quality = getItemQuality(hookItem);
+            if (quality != null) {
+                return quality;
             }
         }
         ArmorSet tempVal1 = ArmorUtils.getSetOnItem(hookItem);
@@ -56,5 +60,14 @@ public class ItemEcoArmorHook extends AbstractItemHook {
             return tempVal1.getID();
         }
         return null;
+    }
+
+    @Override
+    public String getItemQuality(ItemStack item) {
+        if (ArmorUtils.getSetOnItem(item) == null) {
+            return null;
+        }
+        Tier tier = ArmorUtils.getTier(item);
+        return tier == null ? null : tier.getID();
     }
 }

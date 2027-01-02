@@ -15,6 +15,8 @@ EnchantmentSlot can automatically obtain information such as the **name, sort** 
 
 EnchantmentSlot can automatically obtain the IDs of items from these plugins, so that you can set different [**default slots** and **max slots**](../enchantment-slot/item-slot-settings.md) for items from these plugins separately, even if their materials are the same.
 
+* CraftEngine
+* EnchantmentReform
 * ItemsAdder
 * Oraxen
 * EcoItems

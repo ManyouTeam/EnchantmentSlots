@@ -42,7 +42,7 @@ public final class InventoryContext {
             return false;
         }
         try {
-            return matchesServerSlot(view, player, rawSlot, slot);
+            return matchesServerSlot(player, rawSlot, slot);
         } catch (ReflectiveOperationException exception) {
             ErrorManager.errorManager.sendErrorMessage("§cCannot verify the open inventory (" + exception
                     + "). Skipping real container slot changes.");
@@ -51,9 +51,10 @@ public final class InventoryContext {
     }
 
     // Bukkit exposes neither the window ID nor the backing inventory of a protocol slot.
-    private boolean matchesServerSlot(InventoryView view, Player player, int rawSlot, int slot)
+    private boolean matchesServerSlot(Player player, int rawSlot, int slot)
             throws ReflectiveOperationException {
-        Object handle = view.getClass().getMethod("getHandle").invoke(view);
+        Object serverPlayer = player.getClass().getMethod("getHandle").invoke(player);
+        Object handle = serverPlayer.getClass().getField("containerMenu").get(serverPlayer);
         Class<?> menuType = handle.getClass();
         if (menuType.getField("containerId").getInt(handle) != windowId) {
             return false;

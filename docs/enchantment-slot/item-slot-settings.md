@@ -206,8 +206,9 @@ max-slots:
 
 quality-slots:
   epic:
-    materials:
-      - diamond_pickaxe
+    match-item:
+      material:
+        - diamond_pickaxe
     default-slots:
       default: 4
       vip: "4~5"
@@ -223,4 +224,21 @@ quality-slots:
 
 An epic item starts with 4 slots and can be expanded to 5. For a player with `group.vip`, it starts with 4 or 5 slots and can be expanded to 7. An initial slot count already stored on the item is not rerolled when it is viewed.
 
-A registered enchantment hook can supply the quality. If no hook supplies one, the plugin looks for the item in the `materials` lists. If no quality rule applies, the plugin uses the ordinary rule for that slot value.
+An item hook supplies the actual quality first. If that ID has no override, ordinary slots apply. Only when there is no actual quality does ES check each quality's `match-item` in file order, using the first match. The top-level `match-item` must also match. A missing initial or maximum value falls back independently to the ordinary value.
+
+For example, classify two custom items that share a material with other tools:
+
+```yaml
+quality-slots:
+  rare:
+    match-item:
+      items:
+        - iron_knife
+        - golden_knife
+    default-slots:
+      default: 3
+    max-slots:
+      default: 4
+```
+
+Use `quality` for the actual item quality; `slot-quality` cannot be used to select its own rule.

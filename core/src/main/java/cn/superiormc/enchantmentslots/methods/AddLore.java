@@ -75,6 +75,7 @@ public class AddLore {
         if (ConfigManager.configManager.getBoolean("settings.add-lore.remove-lore-first", true)) {
             itemLore.removeIf(tempVal1 -> tempVal1.contains(lorePrefix));
         }
+        int originalLines = itemLore.size();
         int index = 0;
         if (!ConfigManager.configManager.getBoolean("settings.add-lore.at-first-or-last", false)) {
             index = itemLore.size();
@@ -118,6 +119,9 @@ public class AddLore {
         }
         EnchantmentSlots.methodUtil.setItemLore(meta, itemLore, player);
         item.setItemMeta(meta);
+        if (itemLore.size() > originalLines) {
+            EnchantmentSlots.methodUtil.preserveTooltipLines(item);
+        }
         return item;
     }
 

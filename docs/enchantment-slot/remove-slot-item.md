@@ -52,7 +52,7 @@ fail-actions:
 
 ## General Options
 
-* `display-item`: The appearance of the remove slot item. Use the simple version of [ItemFormat](../format/itemformat-tm-simply-version.md).
+* `display-item`: Use [ItemFormat](../format/itemformat-tm-simply-version.md) for a native ES item or bind a plugin item with `hook-plugin` and `hook-item`.
 * `conditions`: The conditions the player must meet to use this item. Use [Condition Format](../format/condition-format.md). Use `[]` when no conditions are required.
 * `match-item`: Determines which target items can use this remove slot item. Use [Match Item Format](../format/match-item-format.md). Remove this option, or use `match-item: []`, to allow all items.
 * `remove-type`: The slot removal mode. Available values are `FIXED`, `EXCESS`, and `LINKED_EXTRA`. Invalid values fall back to `FIXED`.
@@ -101,7 +101,7 @@ illegal-slot-check: true
 deenchant-item-mode: GUI
 ```
 
-Only extra slot items referenced by a linked remover write tracking NBT. Each use is tracked separately, including the actual number of slots added when the maximum slot limit truncates an increase. A linked remover reverses one most-recent tracked use and returns one linked extra slot item. It fails if no matching use is recorded or if reversing it would reduce the slot limit below `1`.
+A linked remover reverses the most recent use of the specified ES file ID. It returns one item built from the linked `display-item`, even if the original increase was capped. If the item cannot be built or there is no matching use, the remover is not consumed.
 
 ## Returning Extra Slot Items
 

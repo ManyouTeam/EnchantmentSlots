@@ -3,11 +3,14 @@ package cn.superiormc.enchantmentslots.paper;
 import cn.superiormc.enchantmentslots.EnchantmentSlots;
 import cn.superiormc.enchantmentslots.managers.ConfigManager;
 import cn.superiormc.enchantmentslots.paper.utils.PaperTextUtil;
+import cn.superiormc.enchantmentslots.utils.CommonUtil;
 import cn.superiormc.enchantmentslots.utils.SchedulerUtil;
 import cn.superiormc.enchantmentslots.utils.SpecialMethodUtil;
 import cn.superiormc.enchantmentslots.utils.TextUtil;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -19,10 +22,16 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 public class PaperMethodUtil implements SpecialMethodUtil {
 
@@ -139,6 +148,19 @@ public class PaperMethodUtil implements SpecialMethodUtil {
         if (!veryNewLore.isEmpty()) {
             meta.lore(veryNewLore);
         }
+    }
+
+    @Override
+    public void preserveTooltipLines(ItemStack item) {
+        if (!CommonUtil.getYearVersion(26, 4, 0)) {
+            return;
+        }
+        TooltipDisplay display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        TooltipDisplay.Builder builder = TooltipDisplay.tooltipDisplay().splitLines(false);
+        if (display != null) {
+            builder.hideTooltip(display.hideTooltip()).hiddenComponents(display.hiddenComponents());
+        }
+        item.setData(DataComponentTypes.TOOLTIP_DISPLAY, builder.build());
     }
 
     @Override

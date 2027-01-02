@@ -37,16 +37,15 @@ public class DupeListener implements Listener {
             PlayerCacheListener.forgetWrite(player.getUniqueId(), target.bukkitSlot());
             return;
         }
-        boolean ignoreEquipment = remove || ConfigManager.configManager.getBoolean(
-                TRIGGER + ".ignore-equipment-when-open-other-invenotry", true);
-        if (ignoreEquipment && InventorySlotUtil.isAmbiguousEquipment(player, rawSlot, item)) {
-            return;
-        }
         InventoryChangeGuard guard = new InventoryChangeGuard(player, target, item);
         if (remove) {
             if (guard.remove()) {
                 LanguageManager.languageManager.sendStringText(player, "dupe-removed");
             }
+            return;
+        }
+        if (ConfigManager.configManager.getBoolean(TRIGGER + ".ignore-equipment-when-open-other-invenotry", true)
+                && InventorySlotUtil.isAmbiguousEquipment(player, rawSlot, item)) {
             return;
         }
         guard.apply(working -> SlotUtil.updateSlots(working, player, false));

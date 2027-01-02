@@ -43,6 +43,8 @@ public class MatchItemManager {
         registerNewRule(new Enchantable());
         registerNewRule(new HasStoredEnchants());
         registerNewRule(new ESHasSlot());
+        registerNewRule(new Quality());
+        registerNewRule(new ESSlotQuality());
     }
 
     public void registerNewRule(AbstractMatchItemRule rule) {

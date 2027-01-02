@@ -24,9 +24,10 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
-import java.util.List;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 public class ExtraSlotItemsListener implements Listener {
 
@@ -245,8 +246,10 @@ public class ExtraSlotItemsListener implements Listener {
         int extraSlots = ObjectExtraSlotsItem.getExtraSlots(targetItem);
         int usedSlots = EnchantsUtil.getUsedSlot(targetItem);
         int requestedSlots;
+        ItemStack linkedReturn;
         if (removeItem.isLinkedExtraItem()) {
-            if (!ConfigManager.configManager.getExtraSlotsItemMap().containsKey(removeItem.getLinkedExtraItemId())) {
+            linkedReturn = ConfigManager.configManager.getExtraSlotItem(removeItem.getLinkedExtraItemId(), player);
+            if (linkedReturn == null) {
                 LanguageManager.languageManager.sendStringText(player, "remove-slot-fail-linked-item-not-found");
                 removeItem.doFailAction(player);
                 return;
@@ -263,6 +266,7 @@ public class ExtraSlotItemsListener implements Listener {
                 return;
             }
         } else {
+            linkedReturn = null;
             requestedSlots = removeItem.getSlotsToRemove(currentSlots, usedSlots);
         }
         if (requestedSlots <= 0) {
@@ -277,6 +281,15 @@ public class ExtraSlotItemsListener implements Listener {
             removeItem.doFailAction(player);
             return;
         }
+        if (!removeItem.isLinkedExtraItem() && removeItem.isReturnExtraItems()) {
+            for (Map.Entry<String, Integer> entry : removeItem.getReturnMapping().entrySet()) {
+                if (entry.getValue() <= removedSlots && ConfigManager.configManager.getExtraSlotItem(entry.getKey(), player) == null) {
+                    LanguageManager.languageManager.sendStringText(player, "remove-slot-fail-linked-item-not-found");
+                    removeItem.doFailAction(player);
+                    return;
+                }
+            }
+        }
         if (usedSlots > newSlotLimit) {
             if (removeItem.getDeenchantItemMode() == ObjectRemoveSlotItem.DeenchantItemMode.GUI) {
                 if (failRemoveSlotChance(player, removeStack, removeItem)) {
@@ -284,7 +297,7 @@ public class ExtraSlotItemsListener implements Listener {
                 }
                 RemoveSlotDeenchantGUI gui = new RemoveSlotDeenchantGUI(player, targetItem, newSlotLimit, () -> {
                     removeStack.setAmount(removeStack.getAmount() - 1);
-                    finishRemoveSlots(player, targetItem, removeItem, removedSlots);
+                    finishRemoveSlots(player, targetItem, removeItem, removedSlots, linkedReturn);
                 }, ignored -> {
                     LanguageManager.languageManager.sendStringText(player, "remove-slot-fail-incomplete");
                     removeItem.doFailAction(player);
@@ -303,14 +316,14 @@ public class ExtraSlotItemsListener implements Listener {
             }
             removeStack.setAmount(removeStack.getAmount() - 1);
             removeItem.removeEnchantments(player, targetItem, plannedEnchantments);
-            finishRemoveSlots(player, targetItem, removeItem, removedSlots);
+            finishRemoveSlots(player, targetItem, removeItem, removedSlots, linkedReturn);
             return;
         }
         if (failRemoveSlotChance(player, removeStack, removeItem)) {
             return;
         }
         removeStack.setAmount(removeStack.getAmount() - 1);
-        finishRemoveSlots(player, targetItem, removeItem, removedSlots);
+        finishRemoveSlots(player, targetItem, removeItem, removedSlots, linkedReturn);
     }
 
     private boolean failRemoveSlotChance(Player player, ItemStack removeStack, ObjectRemoveSlotItem removeItem) {
@@ -323,7 +336,8 @@ public class ExtraSlotItemsListener implements Listener {
         return true;
     }
 
-    private void finishRemoveSlots(Player player, ItemStack targetItem, ObjectRemoveSlotItem removeItem, int removedSlots) {
+    private void finishRemoveSlots(Player player, ItemStack targetItem, ObjectRemoveSlotItem removeItem,
+                                   int removedSlots, ItemStack linkedReturn) {
         int consumedSlots;
         boolean reversedLinkedUse = false;
         if (removeItem.isLinkedExtraItem()) {
@@ -333,18 +347,15 @@ public class ExtraSlotItemsListener implements Listener {
         } else {
             consumedSlots = ObjectExtraSlotsItem.consumeRecordedSlots(targetItem, removedSlots);
         }
-        if (consumedSlots <= 0) return;
+        if (consumedSlots <= 0) {
+            return;
+        }
         removeItem.recordUse(targetItem);
         LanguageManager.languageManager.sendStringText(player, "remove-slot-success",
                 "amount", String.valueOf(consumedSlots));
         removeItem.doSuccessAction(player, consumedSlots);
-        if (removeItem.isLinkedExtraItem()) {
-            if (reversedLinkedUse) {
-                ItemStack extraItem = ConfigManager.configManager.getExtraSlotItem(removeItem.getLinkedExtraItemId(), player);
-                if (extraItem != null) {
-                    CommonUtil.giveOrDrop(player, extraItem);
-                }
-            }
+        if (reversedLinkedUse) {
+            CommonUtil.giveOrDrop(player, linkedReturn);
             return;
         }
         if (removeItem.isReturnExtraItems()) {

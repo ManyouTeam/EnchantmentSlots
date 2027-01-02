@@ -4,7 +4,6 @@ import cn.superiormc.enchantmentslots.managers.ErrorManager;
 import cn.superiormc.enchantmentslots.managers.HookManager;
 import cn.superiormc.enchantmentslots.managers.MatchItemManager;
 import cn.superiormc.enchantmentslots.utils.CommonUtil;
-import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemFlag;
@@ -31,8 +30,6 @@ public class ObjectItemSlot {
 
     private final Map<String, ObjectItemSlot> qualitySlots;
 
-    private final Map<Material, ObjectItemSlot> materialQualities;
-
     private final boolean autoAddLore;
 
     private final boolean autoHideEnchants;
@@ -43,18 +40,17 @@ public class ObjectItemSlot {
 
     private ObjectItemSlot(String id, ConfigurationSection section, boolean root) {
         this.id = id;
-        this.matchItemSection = root ? section.getConfigurationSection("match-item") : null;
         this.autoAddLore = root && section.getBoolean("auto-add-lore", false);
         this.autoHideEnchants = root && section.getBoolean("auto-hide-enchants", true);
         String path = "item_slots_settings/" + id + ".yml: ";
         if (!root) {
             path += section.getCurrentPath() + ".";
         }
+        this.matchItemSection = section.getConfigurationSection("match-item");
         this.slotConditions = loadSlotConditions(section, path);
         this.defaultSlots = loadSlots(section, "default-slots", path, root ? 5 : null);
         this.maxSlots = loadSlots(section, "max-slots", path, root ? -1 : null);
-        this.qualitySlots = root ? new HashMap<>() : Map.of();
-        this.materialQualities = root ? new HashMap<>() : Map.of();
+        this.qualitySlots = root ? new LinkedHashMap<>() : Map.of();
         if (root) {
             loadQualitySlots(section, path);
         }
@@ -140,20 +136,6 @@ public class ObjectItemSlot {
                 continue;
             }
             qualitySlots.put(quality, qualitySlot);
-            if (qualitySection.contains("materials") && !qualitySection.isList("materials")) {
-                ErrorManager.errorManager.sendErrorMessage("§cError: " + qualityPath
-                        + ".materials: expected a list; skipping material matching for this quality.");
-                continue;
-            }
-            for (String materialName : qualitySection.getStringList("materials")) {
-                Material material = Material.matchMaterial(materialName);
-                if (material == null || !material.isItem()) {
-                    ErrorManager.errorManager.sendErrorMessage("§cError: " + qualityPath
-                            + ".materials: unknown item material '" + materialName + "'; skipping it.");
-                    continue;
-                }
-                materialQualities.put(material, qualitySlot);
-            }
         }
     }
 
@@ -183,10 +165,30 @@ public class ObjectItemSlot {
         return -1;
     }
 
+    public String resolveQuality(ItemStack item) {
+        if (qualitySlots.isEmpty() || !MatchItemManager.matchItemManager.getMatch(matchItemSection, item)) {
+            return null;
+        }
+        return selectQuality(item);
+    }
+
+    private String selectQuality(ItemStack item) {
+        String quality = HookManager.hookManager.getItemQuality(item);
+        if (quality != null) {
+            return qualitySlots.containsKey(quality) ? quality : null;
+        }
+        for (Map.Entry<String, ObjectItemSlot> entry : qualitySlots.entrySet()) {
+            ConfigurationSection match = entry.getValue().matchItemSection;
+            if (match != null && MatchItemManager.matchItemManager.getMatch(match, item)) {
+                return entry.getKey();
+            }
+        }
+        return null;
+    }
+
     private int getSlot(ItemStack item, Player player, boolean maximum) {
         if (!qualitySlots.isEmpty()) {
-            String quality = HookManager.hookManager.getItemQuality(item);
-            ObjectItemSlot qualitySlot = quality == null ? materialQualities.get(item.getType()) : qualitySlots.get(quality);
+            ObjectItemSlot qualitySlot = qualitySlots.get(selectQuality(item));
             if (qualitySlot != null) {
                 Integer result = qualitySlot.resolveSlots(maximum ? qualitySlot.maxSlots : qualitySlot.defaultSlots,
                         player, autoAddLore);

@@ -1,9 +1,6 @@
 package cn.superiormc.enchantmentslots.hooks.items;
 
 import cn.superiormc.enchantmentslots.managers.ConfigManager;
-import com.willfp.ecoarmor.sets.ArmorSet;
-import com.willfp.ecoarmor.sets.ArmorUtils;
-import com.willfp.ecoarmor.upgrades.Tier;
 import com.willfp.ecoitems.items.EcoItem;
 import com.willfp.ecoitems.items.EcoItems;
 import com.willfp.ecoitems.items.ItemUtilsKt;
@@ -37,17 +34,19 @@ public class ItemEcoItemsHook extends AbstractItemHook {
 
     @Override
     public String getSimplyIDByItemStack(ItemStack hookItem) {
-        EcoItem tempVal1 = ItemUtilsKt.getEcoItem(hookItem);
-        if (tempVal1 == null) {
-            return null;
-        }
         if (ConfigManager.configManager.getBoolean("settings.use-tier-identify-slots", false)) {
-            Rarity rarity = tempVal1.getRarity();
-            if (rarity == null) {
-                return tempVal1.getID();
+            String quality = getItemQuality(hookItem);
+            if (quality != null) {
+                return quality;
             }
-            return rarity.getID();
         }
-        return tempVal1.getID();
+        return getIDByItemStack(hookItem);
+    }
+
+    @Override
+    public String getItemQuality(ItemStack item) {
+        EcoItem ecoItem = ItemUtilsKt.getEcoItem(item);
+        Rarity rarity = ecoItem == null ? null : ecoItem.getRarity();
+        return rarity == null ? null : rarity.getID();
     }
 }

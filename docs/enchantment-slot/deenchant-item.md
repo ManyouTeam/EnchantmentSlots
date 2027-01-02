@@ -51,7 +51,7 @@ fail-actions:
 
 ## General Options
 
-* `display-item`: The appearance of the deenchant item. Use the simple version of [ItemFormat](../format/itemformat-tm-simply-version.md).
+* `display-item`: Use [ItemFormat](../format/itemformat-tm-simply-version.md) for a native ES item or bind a plugin item with `hook-plugin` and `hook-item`.
 * `conditions`: The conditions the player must meet to use this item. Use [Condition Format](../format/condition-format.md). Use `[]` when no conditions are required.
 * `match-item`: Determines which target items can use this deenchant item. Use [Match Item Format](../format/match-item-format.md). Remove this option to allow all items.
 * `remove-type`: Controls how enchantments are selected. Available values are `RANDOM`, `ORDER`, and `GUI`. Invalid values fall back to `RANDOM`.

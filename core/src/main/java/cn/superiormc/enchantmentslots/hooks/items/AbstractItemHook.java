@@ -26,6 +26,10 @@ public abstract class AbstractItemHook {
         return getIDByItemStack(hookItem);
     }
 
+    public String getItemQuality(ItemStack item) {
+        return null;
+    }
+
     public String getPluginName() {
         return pluginName;
     }
